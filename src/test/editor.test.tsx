@@ -109,6 +109,27 @@ describe("editor", () => {
     ]);
   });
 
+  it("keeps the registered package when switching source tabs", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ name: pkg }]) } });
+
+    await user.click(screen.getByRole("tab", { name: "Custom path" }));
+    const filePath = screen.getByLabelText("Challenge file path");
+    expect(filePath).toHaveValue(pkg);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+
+    await user.click(screen.getByRole("tab", { name: "Known" }));
+    expect(screen.getByLabelText(/^challenge$/i)).toHaveValue(`ext:${pkg}`);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+
+    await user.click(screen.getByRole("tab", { name: "Custom path" }));
+    fireEvent.change(screen.getByLabelText("Challenge file path"), { target: { value: "./custom.js" } });
+    expect(JSON.parse(preview.value)).toEqual([{ path: "./custom.js" }]);
+  });
+
   it("collapses and expands a challenge row", async () => {
     const user = userEvent.setup();
     renderApp();

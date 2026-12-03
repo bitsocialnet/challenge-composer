@@ -14,6 +14,7 @@ interface Props {
 export function ChallengeSourceEditor({ index, challenge }: Props) {
   const { dispatch } = useSettings();
   const selectedChallenge = findChallengeMetadata(challenge);
+  const selectedPackage = selectedChallenge?.packageName;
   const isKnown = Boolean(selectedChallenge) || (!challenge.name && !challenge.path);
   const [mode, setMode] = useState<Mode>(isKnown ? "known" : "path");
 
@@ -24,11 +25,12 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
   const switchMode = (next: Mode) => {
     setMode(next);
     if (next === "known") {
-      // Seed to first built-in if nothing recognised is selected.
-      if (!isKnown) {
+      if (selectedPackage && challenge.path) {
+        update({ name: selectedPackage, path: undefined });
+      } else if (!isKnown) {
         update({ path: undefined, name: BUILTIN_CHALLENGES[0]?.name ?? "text-math" });
       }
-    } else {
+    } else if (!selectedPackage) {
       update({ name: undefined, path: challenge.path ?? "./my-challenge.js" });
     }
   };
@@ -41,7 +43,6 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
     }
   };
 
-  const selectedPackage = selectedChallenge?.packageName;
   const currentKnownValue = selectedPackage
     ? `ext:${selectedPackage}`
     : selectedChallenge ? `builtin:${selectedChallenge.name}` : "";
@@ -111,8 +112,8 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
             <label htmlFor={`path-${index}`}>Challenge file path</label>
             <input
               id={`path-${index}`}
-              value={challenge.path ?? ""}
-              onChange={(e) => update({ path: e.target.value })}
+              value={challenge.path ?? selectedPackage ?? ""}
+              onChange={(e) => update({ name: undefined, path: e.target.value })}
               placeholder="./my-challenge.js"
             />
           </div>

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.3](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.2...v0.1.3) (2026-12-03)
+
+### Bug Fixes
+
+* upgrade pkc-js and export installed challenges correctly ([959c70a](https://github.com/bitsocialnet/challenge-composer/commit/959c70ade12870ecef3ff66d4e67260c7b4c0286))
+
 ## [0.1.2](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.1...v0.1.2) (2026-11-26)
 
 ### Bug Fixes

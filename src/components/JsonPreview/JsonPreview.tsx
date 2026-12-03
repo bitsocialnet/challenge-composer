@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { applyEdits, createScanner, findNodeAtLocation, modify, parseTree, type Edit } from "jsonc-parser";
 import styles from "./JsonPreview.module.css";
 import { parseJsonc, stringifyJson } from "../../lib/jsonc.ts";
+import { normalizeLegacyPackagePath } from "../../lib/knownChallenges.ts";
 import type { ChallengeSettings } from "../../types/challenges.ts";
 import { CommunityChallengeSettingSchema } from "../../pkc-schema.ts";
 import { useSettings } from "../../state/useSettingsStore.ts";
@@ -8,6 +10,43 @@ import { useSettings } from "../../state/useSettingsStore.ts";
 type ValidationResult = ReturnType<ReturnType<typeof CommunityChallengeSettingSchema.array>["safeParse"]>;
 
 const ChallengeSettingsArraySchema = CommunityChallengeSettingSchema.array();
+
+function removeLegacyPath(text: string, index: number): string {
+  const scanner = createScanner(text, true);
+  const edits: Edit[] = [];
+  // Use jsonc-parser to find the property and its comma, then keep any comments and whitespace in that range.
+  for (const { offset, length } of modify(text, [index, "path"], undefined, {})) {
+    scanner.setPosition(offset);
+    scanner.scan();
+    while (scanner.getTokenLength() > 0 && scanner.getTokenOffset() < offset + length) {
+      edits.push({ offset: scanner.getTokenOffset(), length: scanner.getTokenLength(), content: "" });
+      scanner.scan();
+    }
+  }
+  return applyEdits(text, edits);
+}
+
+function settingsTextForCopy(text: string): string {
+  const { value, errors } = parseJsonc(text);
+  if (errors.length) return text;
+  const parsed = ChallengeSettingsArraySchema.safeParse(value);
+  if (!parsed.success) return text;
+
+  let output = text;
+  for (const [index, setting] of parsed.data.entries()) {
+    const normalized = normalizeLegacyPackagePath(setting);
+    if (normalized === setting) continue;
+    if (setting.name !== undefined) {
+      output = applyEdits(output, modify(output, [index, "name"], normalized.name, {}));
+      output = removeLegacyPath(output, index);
+      continue;
+    }
+    const root = parseTree(output, undefined, { allowTrailingComma: true });
+    const key = root && findNodeAtLocation(root, [index, "path"])?.parent?.children?.[0];
+    if (key) output = applyEdits(output, [{ offset: key.offset, length: key.length, content: '"name"' }]);
+  }
+  return output;
+}
 
 interface JsonPreviewProps {
   settings: ChallengeSettings;
@@ -50,15 +89,16 @@ export function JsonPreview({ settings, validation }: JsonPreviewProps) {
       return;
     }
     setParseError(null);
-    const nextCanonical = stringifyJson(parsed.data);
+    const normalized = parsed.data.map(normalizeLegacyPackagePath);
+    const nextCanonical = stringifyJson(normalized);
     if (nextCanonical === lastKnownCanonical.current) return;
     lastKnownCanonical.current = nextCanonical;
-    dispatch({ type: "REPLACE_ALL", settings: parsed.data });
+    dispatch({ type: "REPLACE_ALL", settings: normalized });
   };
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(settingsTextForCopy(text));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

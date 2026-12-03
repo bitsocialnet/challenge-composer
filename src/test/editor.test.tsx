@@ -4,11 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { App } from "../App.tsx";
 import { SettingsProvider } from "../state/useSettingsStore.ts";
+import { STORAGE_KEY } from "../state/persistence.ts";
+import { encodeShareHash } from "../lib/share.ts";
 
-function renderApp() {
+function renderApp({ hydrate = false } = {}) {
   return render(
     <StrictMode>
-      <SettingsProvider initialState={[]}>
+      <SettingsProvider initialState={hydrate ? undefined : []}>
         <App />
       </SettingsProvider>
     </StrictMode>
@@ -83,10 +85,28 @@ describe("editor", () => {
     const source = screen.getByLabelText(/^challenge$/i);
     expect(source).toHaveValue(`ext:${pkg}`);
     expect(screen.getByRole("option", { name: /wordfilters/i })).toBeInTheDocument();
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
 
     await user.selectOptions(source, "builtin:text-math");
     await user.selectOptions(source, `ext:${pkg}`);
     expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ [field]: pkg }]) } });
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+  });
+
+  it.each(["saved draft", "share link"])("migrates legacy package paths from a %s", (source) => {
+    const wordfilter = "@bitsocial/wordfilter-challenge";
+    const settings = [{ path: wordfilter, options: { "wordfilter/v1/rules": "[]" } }, { path: "./custom.js" }];
+    if (source === "saved draft") localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    else window.location.hash = encodeShareHash(settings);
+
+    renderApp({ hydrate: true });
+
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    expect(JSON.parse(preview.value)).toEqual([
+      { name: wordfilter, options: settings[0]!.options },
+      { path: "./custom.js" }
+    ]);
   });
 
   it("collapses and expands a challenge row", async () => {

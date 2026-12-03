@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./JsonPreview.module.css";
 import { parseJsonc, stringifyJson } from "../../lib/jsonc.ts";
+import { normalizeLegacyPackagePath } from "../../lib/knownChallenges.ts";
 import type { ChallengeSettings } from "../../types/challenges.ts";
 import { CommunityChallengeSettingSchema } from "../../pkc-schema.ts";
 import { useSettings } from "../../state/useSettingsStore.ts";
@@ -50,10 +51,12 @@ export function JsonPreview({ settings, validation }: JsonPreviewProps) {
       return;
     }
     setParseError(null);
-    const nextCanonical = stringifyJson(parsed.data);
+    const normalized = parsed.data.map(normalizeLegacyPackagePath);
+    const nextCanonical = stringifyJson(normalized);
+    if (normalized.some((setting, index) => setting !== parsed.data[index])) setText(nextCanonical);
     if (nextCanonical === lastKnownCanonical.current) return;
     lastKnownCanonical.current = nextCanonical;
-    dispatch({ type: "REPLACE_ALL", settings: parsed.data });
+    dispatch({ type: "REPLACE_ALL", settings: normalized });
   };
 
   const copy = async () => {

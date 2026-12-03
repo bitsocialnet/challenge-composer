@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type Dispatch, type ReactNode } from "react";
 import { createElement } from "react";
 import type { ChallengeSettings, ChallengeExclude, CommunityChallengeSetting } from "../types/challenges.ts";
+import { normalizeLegacyPackagePath } from "../lib/knownChallenges.ts";
 import { hydrateInitialState, saveDraft } from "./persistence.ts";
 
 export type SettingsAction =
@@ -16,7 +17,7 @@ export type SettingsAction =
 function reducer(state: ChallengeSettings, action: SettingsAction): ChallengeSettings {
   switch (action.type) {
     case "REPLACE_ALL":
-      return [...action.settings];
+      return action.settings.map(normalizeLegacyPackagePath);
     case "ADD_CHALLENGE":
       return [...state, action.challenge ?? { name: "text-math" }];
     case "REMOVE_CHALLENGE":
@@ -100,7 +101,9 @@ interface SettingsProviderProps {
 }
 
 export function SettingsProvider({ children, initialState }: SettingsProviderProps) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => initialState ?? hydrateInitialState());
+  const [state, dispatch] = useReducer(reducer, undefined, () =>
+    (initialState ?? hydrateInitialState()).map(normalizeLegacyPackagePath)
+  );
 
   const firstRender = useRef(true);
   useEffect(() => {

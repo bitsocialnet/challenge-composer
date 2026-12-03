@@ -4,6 +4,7 @@ import {
   type ChallengeMetadata,
   type OptionInput
 } from "virtual:challenge-metadata";
+import type { CommunityChallengeSetting } from "../types/challenges.ts";
 
 export { BUILTIN_CHALLENGES, EXTERNAL_CHALLENGES };
 export type { ChallengeMetadata, OptionInput };
@@ -40,6 +41,12 @@ export function isBuiltinChallenge(name: string | undefined): boolean {
 export interface ChallengeIdentifier {
   name?: string;
   path?: string;
+}
+
+export function normalizeLegacyPackagePath(setting: CommunityChallengeSetting): CommunityChallengeSetting {
+  if (!setting?.path || !EXTERNAL_BY_PACKAGE.has(setting.path)) return setting;
+  const { path, ...rest } = setting;
+  return { ...rest, name: path };
 }
 
 export function findChallengeMetadata(challenge: ChallengeIdentifier): ChallengeMetadata | undefined {

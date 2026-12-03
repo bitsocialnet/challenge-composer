@@ -6,6 +6,7 @@ import { App } from "../App.tsx";
 import { SettingsProvider } from "../state/useSettingsStore.ts";
 import { STORAGE_KEY } from "../state/persistence.ts";
 import { encodeShareHash } from "../lib/share.ts";
+import { parseJsonc } from "../lib/jsonc.ts";
 
 function renderApp({ hydrate = false } = {}) {
   return render(
@@ -85,13 +86,31 @@ describe("editor", () => {
     const source = screen.getByLabelText(/^challenge$/i);
     expect(source).toHaveValue(`ext:${pkg}`);
     expect(screen.getByRole("option", { name: /wordfilters/i })).toBeInTheDocument();
-    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+    expect(JSON.parse(preview.value)).toEqual([{ [field]: pkg }]);
 
     await user.selectOptions(source, "builtin:text-math");
     await user.selectOptions(source, `ext:${pkg}`);
     expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
     fireEvent.change(preview, { target: { value: JSON.stringify([{ [field]: pkg }]) } });
-    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+    expect(JSON.parse(preview.value)).toEqual([{ [field]: pkg }]);
+  });
+
+  it.each(["", '"name":"old-label", '])("preserves JSONC when copying a legacy package with %s", async (label) => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const input = `[\n  // spam filter\n  {${label}"path":"${pkg}"},\n]\n`;
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: input } });
+    expect(preview).toHaveValue(input);
+
+    await user.click(screen.getByRole("button", { name: "Copy", exact: true }));
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain("// spam filter");
+    expect(copied).toContain("},\n]");
+    expect(parseJsonc(copied)).toEqual({ value: [{ name: pkg }], errors: [] });
+    if (!label) expect(copied).toBe(input.replace('"path"', '"name"'));
+    expect(preview).toHaveValue(input);
   });
 
   it.each(["saved draft", "share link"])("migrates legacy package paths from a %s", (source) => {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { applyEdits, findNodeAtLocation, modify, parseTree } from "jsonc-parser";
 import styles from "./JsonPreview.module.css";
 import { parseJsonc, stringifyJson } from "../../lib/jsonc.ts";
 import { normalizeLegacyPackagePath } from "../../lib/knownChallenges.ts";
@@ -9,6 +10,28 @@ import { useSettings } from "../../state/useSettingsStore.ts";
 type ValidationResult = ReturnType<ReturnType<typeof CommunityChallengeSettingSchema.array>["safeParse"]>;
 
 const ChallengeSettingsArraySchema = CommunityChallengeSettingSchema.array();
+
+function settingsTextForCopy(text: string): string {
+  const { value, errors } = parseJsonc(text);
+  if (errors.length) return text;
+  const parsed = ChallengeSettingsArraySchema.safeParse(value);
+  if (!parsed.success) return text;
+
+  let output = text;
+  for (const [index, setting] of parsed.data.entries()) {
+    const normalized = normalizeLegacyPackagePath(setting);
+    if (normalized === setting) continue;
+    if (setting.name !== undefined) {
+      output = applyEdits(output, modify(output, [index, "name"], normalized.name, {}));
+      output = applyEdits(output, modify(output, [index, "path"], undefined, {}));
+      continue;
+    }
+    const root = parseTree(output, undefined, { allowTrailingComma: true });
+    const key = root && findNodeAtLocation(root, [index, "path"])?.parent?.children?.[0];
+    if (key) output = applyEdits(output, [{ offset: key.offset, length: key.length, content: '"name"' }]);
+  }
+  return output;
+}
 
 interface JsonPreviewProps {
   settings: ChallengeSettings;
@@ -53,7 +76,6 @@ export function JsonPreview({ settings, validation }: JsonPreviewProps) {
     setParseError(null);
     const normalized = parsed.data.map(normalizeLegacyPackagePath);
     const nextCanonical = stringifyJson(normalized);
-    if (normalized.some((setting, index) => setting !== parsed.data[index])) setText(nextCanonical);
     if (nextCanonical === lastKnownCanonical.current) return;
     lastKnownCanonical.current = nextCanonical;
     dispatch({ type: "REPLACE_ALL", settings: normalized });
@@ -61,7 +83,7 @@ export function JsonPreview({ settings, validation }: JsonPreviewProps) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(settingsTextForCopy(text));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

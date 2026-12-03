@@ -63,4 +63,24 @@ describe("cliExport", () => {
     const result = buildCliExport(settings, { address: "demo.bso" });
     expect(result.script).toMatch(/"settings":\s*{\s*"challenges":\s*\[/);
   });
+
+  it("exports installed packages by their registered names and preserves local files", () => {
+    const wordfilter = "@bitsocial/wordfilter-challenge";
+    const options = { "wordfilter/v1/rules": "[]" };
+    const publicOptions = ["wordfilter/v1/rules"];
+    const settings: ChallengeSettings = [
+      { path: wordfilter, options, publicOptions },
+      { name: "wordfilter", options, publicOptions },
+      { name: wordfilter, options, publicOptions },
+      { path: "./custom.js" }
+    ];
+
+    const result = buildCliExport(settings, { address: "demo.bso" });
+    expect(result.installTargets.map(({ package: pkg }) => pkg)).toEqual([wordfilter, "./custom.js"]);
+    const json = result.script.split("<<'JSON'\n")[1]!.split("\nJSON")[0]!;
+    const registeredWordfilter = { name: wordfilter, options, publicOptions };
+    expect(JSON.parse(json)).toEqual({
+      settings: { challenges: [registeredWordfilter, registeredWordfilter, registeredWordfilter, { path: "./custom.js" }] }
+    });
+  });
 });

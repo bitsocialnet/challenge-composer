@@ -73,6 +73,22 @@ describe("editor", () => {
     expect(knownSelect.value).toBe("builtin:text-math");
   });
 
+  it.each(["name", "path"])("opens a known npm challenge from the %s field", async (field) => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ [field]: pkg }]) } });
+
+    const source = screen.getByLabelText(/^challenge$/i);
+    expect(source).toHaveValue(`ext:${pkg}`);
+    expect(screen.getByRole("option", { name: /wordfilters/i })).toBeInTheDocument();
+
+    await user.selectOptions(source, "builtin:text-math");
+    await user.selectOptions(source, `ext:${pkg}`);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+  });
+
   it("collapses and expands a challenge row", async () => {
     const user = userEvent.setup();
     renderApp();

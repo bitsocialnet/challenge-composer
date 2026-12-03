@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BUILTIN_CHALLENGES, EXTERNAL_CHALLENGES } from "../../lib/knownChallenges.ts";
+import { BUILTIN_CHALLENGES, EXTERNAL_CHALLENGES, findChallengeMetadata } from "../../lib/knownChallenges.ts";
 import type { CommunityChallengeSetting } from "../../types/challenges.ts";
 import { useSettings } from "../../state/useSettingsStore.ts";
 import styles from "./ChallengeSourceEditor.module.css";
@@ -11,20 +11,11 @@ interface Props {
   challenge: CommunityChallengeSetting;
 }
 
-const KNOWN_EXTERNAL_PACKAGES = new Set(
-  EXTERNAL_CHALLENGES.map((c) => c.packageName).filter((p): p is string => Boolean(p))
-);
-const KNOWN_BUILTIN_NAMES = new Set(BUILTIN_CHALLENGES.map((c) => c.name));
-
-function isKnown(challenge: CommunityChallengeSetting): boolean {
-  if (challenge.path) return KNOWN_EXTERNAL_PACKAGES.has(challenge.path);
-  if (challenge.name) return KNOWN_BUILTIN_NAMES.has(challenge.name);
-  return true; // empty → treat as "known" so user starts in the dropdown tab
-}
-
 export function ChallengeSourceEditor({ index, challenge }: Props) {
   const { dispatch } = useSettings();
-  const [mode, setMode] = useState<Mode>(isKnown(challenge) ? "known" : "path");
+  const selectedChallenge = findChallengeMetadata(challenge);
+  const isKnown = Boolean(selectedChallenge) || (!challenge.name && !challenge.path);
+  const [mode, setMode] = useState<Mode>(isKnown ? "known" : "path");
 
   const update = (patch: Partial<CommunityChallengeSetting>) => {
     dispatch({ type: "UPDATE_CHALLENGE", index, patch });
@@ -34,7 +25,7 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
     setMode(next);
     if (next === "known") {
       // Seed to first built-in if nothing recognised is selected.
-      if (!isKnown(challenge)) {
+      if (!isKnown) {
         update({ path: undefined, name: BUILTIN_CHALLENGES[0]?.name ?? "text-math" });
       }
     } else {
@@ -46,19 +37,14 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
     if (value.startsWith("builtin:")) {
       update({ name: value.slice("builtin:".length), path: undefined });
     } else if (value.startsWith("ext:")) {
-      update({ name: undefined, path: value.slice("ext:".length) });
+      update({ name: value.slice("ext:".length), path: undefined });
     }
   };
 
-  const currentKnownValue = challenge.path && KNOWN_EXTERNAL_PACKAGES.has(challenge.path)
-    ? `ext:${challenge.path}`
-    : challenge.name && KNOWN_BUILTIN_NAMES.has(challenge.name)
-    ? `builtin:${challenge.name}`
-    : "";
-
-  const selectedExternal = challenge.path
-    ? EXTERNAL_CHALLENGES.find((c) => c.packageName === challenge.path)
-    : undefined;
+  const selectedPackage = selectedChallenge?.packageName;
+  const currentKnownValue = selectedPackage
+    ? `ext:${selectedPackage}`
+    : selectedChallenge ? `builtin:${selectedChallenge.name}` : "";
 
   return (
     <section className={styles.section}>
@@ -114,9 +100,9 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
                 ))}
               </optgroup>
             </select>
-            {selectedExternal ? (
+            {selectedPackage ? (
               <p className="hint">
-                Install before use: <code>bitsocial challenge install {selectedExternal.packageName}</code>
+                Install before use: <code>bitsocial challenge install {selectedPackage}</code>
               </p>
             ) : null}
           </div>

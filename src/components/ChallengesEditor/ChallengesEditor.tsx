@@ -80,7 +80,7 @@ export function ChallengesEditor() {
       id: `ext-${c.packageName}`,
       section: "External (install required)",
       label: `${c.name} — ${c.packageName}`,
-      onSelect: () => addChallenge({ path: c.packageName })
+      onSelect: () => addChallenge({ name: c.packageName })
     })),
     {
       id: "custom-path",

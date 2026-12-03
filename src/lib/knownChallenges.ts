@@ -23,8 +23,7 @@ export const CHALLENGE_PACKAGE_MAP: Readonly<Record<string, string>> = Object.fr
   )
 );
 
-// Path → metadata lookup, so OptionsEditor can resolve hints when the user
-// selects an external challenge (which sets `path`, not `name`).
+// Also used for drafts that stored a package ID in the path field.
 const EXTERNAL_BY_PACKAGE: ReadonlyMap<string, ChallengeMetadata> = new Map(
   EXTERNAL_CHALLENGES.filter((c) => c.packageName).map((c) => [c.packageName!, c])
 );
@@ -49,7 +48,7 @@ export function findChallengeMetadata(challenge: ChallengeIdentifier): Challenge
     if (byPath) return byPath;
   }
   if (challenge.name) {
-    return BUILTIN_BY_NAME.get(challenge.name);
+    return BUILTIN_BY_NAME.get(challenge.name) ?? EXTERNAL_BY_PACKAGE.get(challenge.name);
   }
   return undefined;
 }

@@ -95,7 +95,7 @@ describe("editor", () => {
     expect(JSON.parse(preview.value)).toEqual([{ [field]: pkg }]);
   });
 
-  it.each(["", '"name":"old-label", '])("preserves JSONC when copying a legacy package with %s", async (label) => {
+  it.each(["", '"name":"old-label", /* inline note */ '])("preserves JSONC when copying a legacy package with %s", async (label) => {
     const user = userEvent.setup();
     renderApp();
     const pkg = "@bitsocial/wordfilter-challenge";
@@ -109,7 +109,8 @@ describe("editor", () => {
     expect(copied).toContain("// spam filter");
     expect(copied).toContain("},\n]");
     expect(parseJsonc(copied)).toEqual({ value: [{ name: pkg }], errors: [] });
-    if (!label) expect(copied).toBe(input.replace('"path"', '"name"'));
+    if (label) expect(copied).toContain("/* inline note */");
+    else expect(copied).toBe(input.replace('"path"', '"name"'));
     expect(preview).toHaveValue(input);
   });
 

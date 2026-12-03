@@ -17,13 +17,25 @@ export interface InstallTarget {
 const DEFAULT_ADDRESS_PLACEHOLDER = "<your-community.bso>";
 const DEFAULT_JSON_PATH = "./community-edit.json";
 const UNKNOWN_PACKAGE_PLACEHOLDER = "<npm-package-name>";
+const REGISTRY_SPECIFIER = /^((?:@[a-z0-9._-]+\/)?[a-z0-9][a-z0-9._-]*)(?:@([a-z0-9.*^~<>=+| -]+))?$/i;
+const LOCAL_FILE_SUFFIX = /\.(?:[cm]?[jt]s|json|tgz|tar(?:\.gz)?|zip)$/i;
 
-function registeredPackageFor({ name, path }: CommunityChallengeSetting): string | undefined {
-  const reference = path || name;
-  if (!reference) return undefined;
-  if (/^@[a-z0-9._-]+\/[a-z0-9._-]+$/.test(reference)) return reference;
-  if (!path && Object.hasOwn(CHALLENGE_PACKAGE_MAP, reference)) return CHALLENGE_PACKAGE_MAP[reference];
-  return undefined;
+function registeredPackageFor({ name, path }: CommunityChallengeSetting): { name: string; specifier: string } | undefined {
+  if (!path && name && Object.hasOwn(CHALLENGE_PACKAGE_MAP, name)) {
+    const packageName = CHALLENGE_PACKAGE_MAP[name]!;
+    return { name: packageName, specifier: packageName };
+  }
+  const match = REGISTRY_SPECIFIER.exec(path || name || "");
+  if (!match) return undefined;
+  const [specifier, packageName, selector] = match;
+  if (!packageName) return undefined;
+  if (!selector && !packageName.startsWith("@") && (!path || LOCAL_FILE_SUFFIX.test(packageName))) return undefined;
+  return { name: packageName, specifier };
+}
+
+function quoteInstallSpecifier(specifier: string): string {
+  if (!REGISTRY_SPECIFIER.test(specifier) || /^[a-z0-9@_./:+-]+$/i.test(specifier)) return specifier;
+  return `'${specifier}'`;
 }
 
 export function collectInstallTargets(settings: ChallengeSettings): InstallTarget[] {
@@ -31,7 +43,9 @@ export function collectInstallTargets(settings: ChallengeSettings): InstallTarge
   for (const c of settings) {
     const pkg = registeredPackageFor(c);
     if (pkg) {
-      if (!seen.has(pkg)) seen.set(pkg, { name: c.name ?? pkg, package: pkg, guessed: false });
+      if (!seen.has(pkg.specifier)) {
+        seen.set(pkg.specifier, { name: c.name ?? pkg.name, package: pkg.specifier, guessed: false });
+      }
       continue;
     }
     if (c.path) {
@@ -53,7 +67,7 @@ function buildEditPayload(settings: ChallengeSettings): unknown {
     if (!pkg) return setting;
     // The CLI registers installed packages by name. pkc-js treats path as a local file.
     const { path: _path, ...rest } = setting;
-    return { ...rest, name: pkg };
+    return { ...rest, name: pkg.name };
   });
   return { settings: { challenges } };
 }
@@ -84,7 +98,8 @@ export function buildCliExport(
     lines.push("# 1. Install challenge packages referenced by these settings");
     for (const t of installTargets) {
       const comment = t.guessed ? `  # TODO: replace with the package that provides "${t.name}"` : "";
-      lines.push(`bitsocial challenge install ${t.package}${comment}`);
+      const specifier = quoteInstallSpecifier(t.package);
+      lines.push(`bitsocial challenge install ${specifier}${comment}`);
     }
     lines.push("");
   }

@@ -83,4 +83,26 @@ describe("cliExport", () => {
       settings: { challenges: [registeredWordfilter, registeredWordfilter, registeredWordfilter, { path: "./custom.js" }] }
     });
   });
+
+  it("keeps npm selectors in install commands and uses unpinned registry names in the edit", () => {
+    const settings: ChallengeSettings = [
+      { path: "@bitsocial/wordfilter-challenge@0.3.3" },
+      { path: "my-challenge@>=1 <2" },
+      { path: "another-challenge" },
+      { path: "custom.mjs" }
+    ];
+    const result = buildCliExport(settings);
+    expect(result.script).toContain("bitsocial challenge install @bitsocial/wordfilter-challenge@0.3.3\n");
+    expect(result.script).toContain("bitsocial challenge install 'my-challenge@>=1 <2'\n");
+    expect(result.script).toContain("bitsocial challenge install another-challenge\n");
+    const json = result.script.split("<<'JSON'\n")[1]!.split("\nJSON")[0]!;
+    expect(JSON.parse(json)).toEqual({
+      settings: { challenges: [
+        { name: "@bitsocial/wordfilter-challenge" },
+        { name: "my-challenge" },
+        { name: "another-challenge" },
+        { path: "custom.mjs" }
+      ] }
+    });
+  });
 });

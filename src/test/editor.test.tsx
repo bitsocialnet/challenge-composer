@@ -130,6 +130,15 @@ describe("editor", () => {
     expect(JSON.parse(preview.value)).toEqual([{ path: "./custom.js" }]);
   });
 
+  it.each(["my-filter", "@bitsocial/wordfilter-challenge"])("preserves the label %s on a custom file", (name) => {
+    renderApp();
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ name, path: "./old.js" }]) } });
+
+    fireEvent.change(screen.getByLabelText("Challenge file path"), { target: { value: "./new.js" } });
+    expect(JSON.parse(preview.value)).toEqual([{ name, path: "./new.js" }]);
+  });
+
   it("collapses and expands a challenge row", async () => {
     const user = userEvent.setup();
     renderApp();

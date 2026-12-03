@@ -113,7 +113,10 @@ export function ChallengeSourceEditor({ index, challenge }: Props) {
             <input
               id={`path-${index}`}
               value={challenge.path ?? selectedPackage ?? ""}
-              onChange={(e) => update({ name: undefined, path: e.target.value })}
+              onChange={(e) => {
+                const path = e.target.value;
+                update(selectedPackage && !challenge.path ? { name: undefined, path } : { path });
+              }}
               placeholder="./my-challenge.js"
             />
           </div>

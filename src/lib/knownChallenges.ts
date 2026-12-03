@@ -51,8 +51,7 @@ export function normalizeLegacyPackagePath(setting: CommunityChallengeSetting): 
 
 export function findChallengeMetadata(challenge: ChallengeIdentifier): ChallengeMetadata | undefined {
   if (challenge.path) {
-    const byPath = EXTERNAL_BY_PACKAGE.get(challenge.path);
-    if (byPath) return byPath;
+    return EXTERNAL_BY_PACKAGE.get(challenge.path);
   }
   if (challenge.name) {
     return BUILTIN_BY_NAME.get(challenge.name) ?? EXTERNAL_BY_PACKAGE.get(challenge.name);

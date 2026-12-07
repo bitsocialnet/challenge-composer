@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.3...v0.1.4) (2026-12-07)
+
+### Bug Fixes
+
+* **catalog:** use Wordfilter 0.4.0 against pkc-js 0.0.171 ([#10](https://github.com/bitsocialnet/challenge-composer/issues/10)) ([78dfbd4](https://github.com/bitsocialnet/challenge-composer/commit/78dfbd4c89c8d14a875402c5cfd41db2ee7e46da))
+
 ## [0.1.3](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.2...v0.1.3) (2026-12-03)
 
 ### Bug Fixes

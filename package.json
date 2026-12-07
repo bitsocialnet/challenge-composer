@@ -34,7 +34,7 @@
     "@bitsocial/r9k-challenge": "0.1.2",
     "@bitsocial/tipping-challenge": "0.3.3",
     "@bitsocial/voucher-challenge": "0.1.6",
-    "@bitsocial/wordfilter-challenge": "0.3.3",
+    "@bitsocial/wordfilter-challenge": "0.4.0",
     "@commitlint/cli": "20.4.3",
     "@commitlint/config-conventional": "20.4.3",
     "@release-it/conventional-changelog": "10.0.5",

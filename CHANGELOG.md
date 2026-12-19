@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.5](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.4...v0.1.5) (2026-12-19)
+
+### Bug Fixes
+
+* **deps:** upgrade pkc-js to 0.0.194 ([#11](https://github.com/bitsocialnet/challenge-composer/issues/11)) ([aa3ab70](https://github.com/bitsocialnet/challenge-composer/commit/aa3ab70772359f60b745a86476ed9118f2c98699))
+
 ## [0.1.4](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.3...v0.1.4) (2026-12-07)
 
 ### Bug Fixes

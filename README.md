@@ -1,12 +1,30 @@
-# challenge-composer
+<h1 align="center">
+  <a href="https://bitsocialnet.github.io/challenge-composer/">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" srcset="docs/readme/composer.svg#adjust">
+      <img src="docs/readme/composer.svg" alt="challenge-composer" width="410">
+    </picture>
+  </a>
+</h1>
 
-**Live app: <https://bitsocialnet.github.io/challenge-composer/>**
+<p align="center">Choose who gets a CAPTCHA, who can skip it and which posts need moderator approval.</p>
 
-A standalone, offline-first web app for **visualizing and editing** the `challenges` array of a PKC community's `settings` (pkc-js format). Inspired by the challenges section of seedit's community-settings view.
+<p align="center">
+  <strong><a href="https://bitsocialnet.github.io/challenge-composer/">Open the editor</a></strong> ·
+  <a href="#getting-started">Build for offline use</a> ·
+  <a href="#what-it-edits">Settings format</a> ·
+  <a href="#security-notes">Sharing safely</a>
+</p>
 
-- Ships as **one self-contained `dist/index.html`** with every JS/CSS chunk inlined by `vite-plugin-singlefile`. Drop it anywhere — USB stick, email attachment, static host — and open from `file://`.
-- Zero outward HTTP at runtime. Everything works from the bundled app and user-supplied data.
-- Fully typed, ESM, Node ≥22, Vitest for tests.
+[![The form and live JSON show a six-character CAPTCHA with exemptions for moderators, admins and owners.](docs/readme/captcha.png)](https://bitsocialnet.github.io/challenge-composer/)
+
+**Try it with a preset.** Start with a fresh draft or **Download** your current settings first. Loading a preset replaces the draft.
+
+1. Choose **Load preset → Captcha only**, then **Known → captcha-canvas** to select the package shown above.
+2. Change `characters` from `6` to `8` and watch the JSON update. You can also edit the JSON directly.
+3. **Download** saves your PKC community’s `settings.challenges` array as `challenges.jsonc`.
+
+The editor runs entirely in your browser. The build packs the app, presets and styles into a single `dist/index.html` that opens from `file://` and makes no HTTP requests. Anyone with a **Share URL** can read the full settings it contains.
 
 ## Requirements
 
@@ -59,9 +77,9 @@ A JSON array of `CommunityChallengeSetting`, the same shape pkc-js accepts in `c
 
 ### Challenges shipped with pkc-js
 
-A challenge name is "built-in" iff it is a key of `PKC.challenges` (= `pkcJsChallenges`) in `@pkcprotocol/pkc-js` — these resolve by `name` without any install step on the community node. The list is extracted at build time by the `pkcBuiltinNamesPlugin` Vite plugin (see `vite.config.ts`) and exposed to the app as `PKC_BUILTIN_CHALLENGE_NAMES` in `src/lib/knownChallenges.ts`, so adding or removing a built-in in pkc-js propagates on next rebuild without any manual edits here.
+A built-in challenge resolves by `name` without an install step on the community node. At build time, [`challengeMetadataPlugin`](vite.config.ts) reads the built-in challenges from pkc-js and the [external packages](src/lib/externalChallengePackages.ts). The editor uses this [catalog](src/lib/knownChallenges.ts) for the **Known** menu and option hints.
 
-Anything not in that list — `captcha-canvas-v3`, `evm-contract-call`, `mintpass`, … — is an **external** challenge that the community operator must install on their node separately, e.g. `bitsocial challenge install @bitsocial/captcha-canvas-challenge`. The **Export CLI** button uses the same `PKC.challenges` list (via `isBuiltinChallenge`) to decide which names need a `challenge install` line prepended.
+Community operators install external challenges separately. For the example above, **Export CLI** includes `bitsocial challenge install @bitsocial/captcha-canvas-challenge`. The bundled preset uses the older name `captcha-canvas-v3`, which is why the example selects the package from **Known** before exporting.
 
 ### Validation
 
@@ -83,6 +101,8 @@ Anything not in that list — `captcha-canvas-v3`, `evm-contract-call`, `mintpas
 - The `?raw` preset imports are bundled at build time. The runtime bundle performs no `fetch()` calls to third-party hosts.
 
 ## Architecture
+
+This TypeScript app uses ES modules and Vitest. The interface draws on Seedit’s community settings. `vite-plugin-singlefile` inlines the JavaScript and CSS into the HTML file.
 
 ```
 src/

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="444" height="68" viewBox="0 0 444 68" role="img" aria-labelledby="title" id="adjust">
+  <title id="title">challenge-composer</title>
+  <style>
+    svg { color: #1f6feb; fill: #161b22; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #4493f8; fill: #e6edf3; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :target .knob { animation: adjust .7s cubic-bezier(.2,.8,.4,1) backwards; }
+      :target .second { animation-delay: .2s; }
+      :target .third { animation-delay: .4s; }
+      @keyframes adjust {
+        from { transform: translateX(var(--from)); }
+      }
+    }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+    <path d="M17 12C4 12 17 34 4 34C17 34 4 56 17 56M55 12C68 12 55 34 68 34C55 34 68 56 55 56"/>
+    <path d="M23 22H49M23 34H49M23 46H49" opacity=".5"/>
+  </g>
+  <g fill="currentColor">
+    <circle class="knob" cx="30" cy="22" r="4" style="--from: 11px"/>
+    <circle class="knob second" cx="43" cy="34" r="4" style="--from: -15px"/>
+    <circle class="knob third" cx="35" cy="46" r="4" style="--from: 9px"/>
+  </g>
+  <text x="84" y="44" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600" font-size="32" textLength="353" lengthAdjust="spacingAndGlyphs">challenge-composer</text>
+</svg>

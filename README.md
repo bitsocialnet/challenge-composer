@@ -89,6 +89,8 @@ Community operators install external challenges separately. For the example abov
 
 - **Seedit-style editor**: add/remove/reorder challenges, edit name/path/options/description/pendingApproval, manage exclude rules (roles, post/reply counts, account age, rate limit, publication type, author public keys and names).
 - **Presets dropdown**: ships with `5chan board defaults`, `captcha only`, and `empty`.
+- **Add @bitsocialbot** in the presets menu lets replies from the verified name `bitsocialbot.bso` bypass each current challenge. Run it again after adding challenges. **Remove @bitsocialbot** removes that exemption, preserving other names, non-reply permissions and conditions such as a minimum score. A shared, unrestricted rule is split so the bot keeps access for other publication types.
+- **Bypass groups.** Author and publication filters must match together. Passing all the challenges selected in a group is an independent way to bypass. Removing a prerequisite removes that alternative and keeps any independent conditions. An empty row is only a draft until you enter a value.
 - **Paste JSONC** dialog, **file upload** (`.json` / `.jsonc`), and **download** as `challenges.jsonc`.
 - **Export CLI**: emits a `bitsocial challenge install …` + `bitsocial community edit …` shell script tailored to the current settings, flagging unknown challenge names with a TODO for the operator.
 - **Live JSON preview** with inline zod validation errors.

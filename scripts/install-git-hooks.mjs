@@ -6,7 +6,7 @@
 // Skips silently outside a git checkout (e.g. `npm install` from a tarball or
 // CI caches) so it never breaks consumers.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,8 +15,9 @@ const SOURCE = join(ROOT, ".githooks");
 const TARGET = join(ROOT, ".git", "hooks");
 const MARKER = "# challenge-composer tracked hook";
 
-if (!existsSync(join(ROOT, ".git"))) {
-  // Not a git checkout — e.g. installed from a tarball. Nothing to do.
+// A linked worktree has a .git file. Leave the main checkout's shared hooks
+// alone when installing dependencies in a worktree or from an archive.
+if (!statSync(join(ROOT, ".git"), { throwIfNoEntry: false })?.isDirectory()) {
   process.exit(0);
 }
 if (!existsSync(SOURCE)) process.exit(0);

@@ -5,7 +5,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { EXTERNAL_CHALLENGE_PACKAGES } from "./src/lib/externalChallengePackages";
+import { EXTERNAL_CHALLENGE_PACKAGES } from "./src/lib/externalChallengePackages.ts";
 
 // Read package.json at config load so the version is injected into the bundle
 // at build time. Import assertions would be cleaner, but reading synchronously

@@ -8,7 +8,7 @@ export function summarize(challenge: CommunityChallengeSetting): string {
     const first = summarizeGroup(excludes[0]!);
     if (excludes.length === 1) {
       if (first) parts.push(`Bypass: ${first}`);
-      else parts.push("Bypass: everyone (empty group)");
+      else parts.push("No saved bypass conditions");
     } else {
       parts.push(`Bypass: ${first || "empty"} · +${excludes.length - 1} more`);
     }
@@ -36,15 +36,14 @@ function summarizeGroup(g: ChallengeExclude): string {
   if (typeof g.rateLimit === "number") bits.push(`rate ${g.rateLimit}/h`);
   const authors = (g.publicKeys?.length ?? 0) + (g.names?.length ?? 0);
   if (authors > 0) bits.push(`${authors} author${authors === 1 ? "" : "s"}`);
-  if (g.challenges && g.challenges.length > 0) {
-    bits.push(`passed #${g.challenges.map((i) => i + 1).join(",")}`);
-  }
   if (g.publicationType && Object.keys(g.publicationType).length > 0) {
     const types = Object.entries(g.publicationType)
       .filter(([, v]) => v)
       .map(([k]) => k);
     if (types.length > 0) bits.push(`on ${types.join("/")}`);
   }
-  if (g.community) bits.push("community rep");
-  return bits.join(" AND ");
+  const alternatives = bits.length ? [bits.join(" AND ")] : [];
+  if (g.challenges?.length) alternatives.push(`passed #${g.challenges.map((i) => i + 1).join(", #")}`);
+  if (g.community) alternatives.push("community rep");
+  return alternatives.join(" OR ");
 }

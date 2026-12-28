@@ -1,6 +1,7 @@
 {
   "name": "challenge-composer",
   "version": "0.1.5",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "engines": {
@@ -23,17 +24,17 @@
     "lz-string": "1.5.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",
-    "zod": "4.3.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@bitsocial/ai-moderation-challenge": "0.5.2",
-    "@bitsocial/base64-challenge": "0.1.2",
+    "@bitsocial/base64-challenge": "0.2.0",
     "@bitsocial/captcha-canvas-challenge": "0.1.7",
     "@bitsocial/evm-contract-challenge": "0.4.0",
     "@bitsocial/flags-challenge": "0.1.5",
-    "@bitsocial/r9k-challenge": "0.1.2",
+    "@bitsocial/r9k-challenge": "0.2.0",
     "@bitsocial/tipping-challenge": "0.3.3",
-    "@bitsocial/voucher-challenge": "0.1.6",
+    "@bitsocial/voucher-challenge": "0.1.9",
     "@bitsocial/wordfilter-challenge": "0.4.0",
     "@commitlint/cli": "20.4.3",
     "@commitlint/config-conventional": "20.4.3",
@@ -48,27 +49,35 @@
     "@vitest/ui": "4.1.12",
     "commitizen": "4.3.2",
     "cz-conventional-changelog": "3.3.0",
-    "happy-dom": "20.9.0",
+    "happy-dom": "21.0.4",
     "modern-web-guidance": "1.0.0",
     "release-it": "19.2.4",
     "typescript": "6.0.3",
-    "vite": "8.2.4",
+    "vite": "8.4.6",
     "vite-plugin-singlefile": "^2.3.3",
     "vitest": "4.1.12"
   },
   "overrides": {
+    "cross-spawn@7": "7.1.2",
+    "viem": {
+      "ws": "8.23.4"
+    },
+    "ws@8": "8.23.4",
+    "undici@7": "7.30.5",
+    "zod@4": "$zod",
     "@pkcprotocol/pkc-js": {
-      "probe-image-size": "7.4.0",
-      "undici@7": "7.29.1",
+      "probe-image-size": "7.5.0",
+      "undici@7": "7.30.5",
       "uuid@13": "13.0.1",
-      "ws@8": "8.21.3"
+      "ws@8": "8.23.4"
     },
     "get-uri": {
-      "basic-ftp": "6.2.3"
+      "basic-ftp": "6.2.8"
     },
     "protobufjs": "7.6.6",
     "release-it": {
-      "undici": "6.28.1"
+      "undici": "6.29.1",
+      "semver": "7.8.6"
     }
   },
   "config": {

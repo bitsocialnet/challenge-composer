@@ -49,7 +49,7 @@ export function ExcludeGroup({ index, total, exclude, state, challengeIndex, onP
     [exclude, onPatch, pinned]
   );
 
-  const isEmpty = activeEntries.length === 0;
+  const isEmpty = !CONDITION_REGISTRY.some((entry) => entry.isPresent(exclude));
 
   return (
     <div className={styles.group} aria-label={`Bypass group ${index + 1}`}>
@@ -62,11 +62,10 @@ export function ExcludeGroup({ index, total, exclude, state, challengeIndex, onP
         </button>
       </div>
 
-      {isEmpty ? (
-        <p className={styles.emptyGroup}>
-          Empty group — matches everyone, bypassing this challenge for all authors.
-        </p>
-      ) : (
+      {isEmpty && (
+        <p className={styles.emptyGroup}>Empty group — no saved conditions. Add a value or remove this group.</p>
+      )}
+      {activeEntries.length > 0 && (
         <div className={styles.conditions}>
           {activeEntries.map((entry, i) => (
             <ConditionRow
@@ -83,7 +82,7 @@ export function ExcludeGroup({ index, total, exclude, state, challengeIndex, onP
               }}
               state={state}
               challengeIndex={challengeIndex}
-              connector={i === 0 ? "WHEN" : "AND"}
+              connector={i === 0 ? "WHEN" : entry.type === "challenges" || entry.type === "community" ? "OR" : "AND"}
             />
           ))}
         </div>

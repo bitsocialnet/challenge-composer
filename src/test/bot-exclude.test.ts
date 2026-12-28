@@ -28,9 +28,27 @@ describe("bot reply exemption", () => {
     const removed = removeBotExclude(next);
     expect(removed[0]).toEqual({ name: "text-math" });
     expect(removed[1]?.exclude).toEqual([restricted]);
-    expect(removed[2]?.exclude).toEqual([{ names: ["someone.bso"] }]);
+    expect(removed[2]?.exclude).toEqual([
+      { names: ["someone.bso"] },
+      { names: [bot], publicationType: { post: true, vote: true, commentEdit: true, commentModeration: true, communityEdit: true } }
+    ]);
+    expect(CommunityChallengeSettingSchema.array().safeParse(removed).success).toBe(true);
     expect(removed[3]?.exclude).toEqual([posts]);
     expect(removeBotExclude(removed)).toEqual(removed);
+  });
+
+  it("removes only replies from an exemption shared by multiple publication types and authors", () => {
+    const shared = { names: [bot, "alice.bso"], publicationType: { post: true, reply: true, vote: true } };
+    const settings: ChallengeSettings = [{ name: "fail", exclude: [shared] }];
+    expect(addBotExclude(settings)).toEqual(settings);
+    const next = removeBotExclude(settings);
+    expect(next[0]?.exclude).toEqual([
+      { ...shared, names: ["alice.bso"] },
+      { names: [bot], publicationType: { post: true, vote: true } }
+    ]);
+    expect(CommunityChallengeSettingSchema.array().safeParse(next).success).toBe(true);
+    expect(challengesMissingBotExclude(next)).toBe(1);
+    expect(removeBotExclude(next)).toEqual(next);
   });
 
   it("removes repeated matches without leaving an empty group or losing a shared type filter", () => {

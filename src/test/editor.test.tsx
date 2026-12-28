@@ -27,6 +27,29 @@ describe("editor", () => {
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   });
 
+  it("shows a reminder for unfinished rows and keeps them through bot changes", async () => {
+    const user = userEvent.setup();
+    const bot = { names: ["bitsocialbot.bso"], publicationType: { reply: true } };
+    renderApp([{ name: "text-math", exclude: [bot, { postCount: 1 }] }]);
+    const posts = screen.getByLabelText(/posts threshold/i);
+    await user.clear(posts);
+    expect(screen.getByText(/empty group/i)).toHaveTextContent(/no saved conditions/i);
+    const presets = screen.getByRole("combobox", { name: /load preset/i });
+    await user.selectOptions(presets, "remove-bot");
+    expect(screen.getByLabelText(/posts threshold/i)).toBe(posts);
+    await user.selectOptions(presets, "add-bot");
+    expect(screen.getByLabelText(/posts threshold/i)).toBe(posts);
+    await user.type(posts, "3");
+    expect(screen.queryByText(/empty group/i)).not.toBeInTheDocument();
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    expect(JSON.parse(preview.value)[0].exclude).toEqual([{ postCount: 3 }, bot]);
+  });
+
+  it("labels the passed-challenge alternative independently of author checks", () => {
+    renderApp([{ name: "a" }, { name: "b", exclude: [{ roles: ["moderator"], challenges: [0] }] }]);
+    expect(within(screen.getByLabelText("Bypass group 1")).getByText("OR")).toBeInTheDocument();
+  });
+
   it("adds and removes @bitsocialbot reply exemptions from the current settings", async () => {
     const user = userEvent.setup();
     renderApp([{ name: "text-math" }]);
@@ -266,8 +289,9 @@ describe("editor", () => {
     // pointing at whichever challenge takes alpha's place.
     await user.click(screen.getAllByRole("button", { name: /^remove$/i })[1]!);
     expect(preview().map((c) => c.name)).toEqual(["beta", "gamma"]);
-    // Keeping just the moderator condition would let an author bypass without passing alpha.
-    expect(preview()[1]?.exclude).toEqual([{ challenges: [0] }]);
+    // The pinned evaluator checks moderator status independently of passed challenges.
+    // The [alpha, beta] alternative required both and cannot be reduced to just beta.
+    expect(preview()[1]?.exclude).toEqual([{ roles: ["moderator"] }, { challenges: [0] }]);
   });
 
   it("re-derives each row's source tab after the rows are reordered", async () => {
@@ -356,6 +380,7 @@ describe("editor", () => {
 
     // Both conditions are seeded with an empty list, which the store drops.
     await addCondition(2, /author public key is/i);
+    expect(within(group(2)).getByText(/empty group/i)).toBeInTheDocument();
     expect(within(group(2)).getByLabelText(/author public keys/i)).toBeInTheDocument();
     await addCondition(2, /passed challenge/i);
     expect(within(group(2)).getByLabelText(/passed challenges/i)).toBeInTheDocument();

@@ -2,7 +2,7 @@ import { useRef } from "react";
 import styles from "./Header.module.css";
 import { PRESETS, findPreset } from "../../presets/index.ts";
 import { parseJsonc, stringifyJson } from "../../lib/jsonc.ts";
-import { addBotExclude, challengesMissingBotExclude, removeBotExclude } from "../../lib/bot-exclude.ts";
+import { challengesMissingBotExclude } from "../../lib/bot-exclude.ts";
 import { useSettings } from "../../state/useSettingsStore.ts";
 import { CommunityChallengeSettingSchema } from "../../pkc-schema.ts";
 
@@ -24,8 +24,7 @@ export function Header({ onImport, onShare, onExportCli }: HeaderProps) {
     event.target.value = "";
     if (!id) return;
     if (id === "add-bot" || id === "remove-bot") {
-      const settings = id === "add-bot" ? addBotExclude(state) : removeBotExclude(state);
-      dispatch({ type: "REPLACE_ALL", settings });
+      dispatch({ type: "SET_BOT_REPLIES", enabled: id === "add-bot" });
       return;
     }
     const preset = findPreset(id);

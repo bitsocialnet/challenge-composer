@@ -36,6 +36,14 @@ export function removeBotExclude(settings: ChallengeSettings): ChallengeSettings
       }
       const names = rule.names?.filter((name) => name !== botName);
       if (names?.length) remaining.push({ ...rule, names: names as ChallengeExclude["names"] });
+
+      // The bot may have been exempt for other publication types too. Split
+      // its remaining permissions from the unchanged rule for other names.
+      const otherTypes: NonNullable<ChallengeExclude["publicationType"]> = rule.publicationType
+        ? { ...rule.publicationType }
+        : { post: true, vote: true, commentEdit: true, commentModeration: true, communityEdit: true };
+      delete otherTypes.reply;
+      if (Object.values(otherTypes).some(Boolean)) remaining.push({ names: [botName], publicationType: otherTypes });
     }
     const next = { ...challenge };
     if (remaining.length) next.exclude = remaining as CommunityChallengeSetting["exclude"];

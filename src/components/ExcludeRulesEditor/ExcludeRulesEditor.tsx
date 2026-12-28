@@ -4,6 +4,8 @@ import { useSettings } from "../../state/useSettingsStore.ts";
 import { ExcludeGroup } from "./ExcludeGroup.tsx";
 import styles from "./ExcludeRulesEditor.module.css";
 
+const noExcludes: ChallengeExclude[] = [];
+
 interface ExcludeRulesEditorProps {
   challengeIndex: number;
   challenge: CommunityChallengeSetting;
@@ -11,14 +13,26 @@ interface ExcludeRulesEditorProps {
 
 export function ExcludeRulesEditor({ challengeIndex, challenge }: ExcludeRulesEditorProps) {
   const { state, dispatch } = useSettings();
-  const excludes = challenge.exclude ?? [];
+  const excludes = challenge.exclude ?? noExcludes;
 
-  // Each group keeps its key until it is removed, so removing a group leaves the local state of
-  // the others (duration units, conditions being edited) with the group it belongs to. Groups are
-  // only added and removed here; any other change to the list remounts this editor (see
-  // structureVersion in the store).
-  const nextKey = useRef(excludes.length);
-  const [keys, setKeys] = useState<readonly number[]>(() => excludes.map((_, i) => i));
+  // A preset can add or remove groups before a row the user is still editing.
+  // Keep the key of each surviving object, plus in-place edits to one group.
+  const [previous, setPrevious] = useState(() => ({
+    excludes,
+    keys: excludes.map((_, i) => i),
+    next: excludes.length
+  }));
+  let keys = previous.keys;
+  if (previous.excludes !== excludes) {
+    let next = previous.next;
+    const editsOne = excludes.length === previous.excludes.length &&
+      excludes.filter((rule, i) => rule !== previous.excludes[i]).length === 1;
+    keys = excludes.map((rule, i) => {
+      const old = editsOne ? i : previous.excludes.indexOf(rule);
+      return previous.keys[old] ?? next++;
+    });
+    setPrevious({ excludes, keys, next });
+  }
 
   // Removing a group destroys its focused "remove group" button. Hand focus to the same button of
   // the group that takes its place, or to "+ Add bypass group" when no group does.
@@ -38,13 +52,10 @@ export function ExcludeRulesEditor({ challengeIndex, challenge }: ExcludeRulesEd
   };
 
   const addGroup = () => {
-    const key = nextKey.current++;
-    setKeys((prev) => [...prev, key]);
     dispatch({ type: "ADD_EXCLUDE", challengeIndex });
   };
   const removeGroup = (excludeIndex: number) => {
     focusAfterRemove.current = excludeIndex;
-    setKeys((prev) => prev.filter((_, i) => i !== excludeIndex));
     dispatch({ type: "REMOVE_EXCLUDE", challengeIndex, excludeIndex });
   };
 

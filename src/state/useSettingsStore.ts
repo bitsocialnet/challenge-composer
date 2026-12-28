@@ -4,7 +4,10 @@ import type { ChallengeSettings, ChallengeExclude, CommunityChallengeSetting } f
 import { clearShareHash, hydrateInitialState, saveDraft } from "./persistence.ts";
 import { normalizeLegacyPackagePath } from "../lib/knownChallenges.ts";
 
+import { addBotExclude, removeBotExclude } from "../lib/bot-exclude.ts";
+
 export type SettingsAction =
+  | { type: "SET_BOT_REPLIES"; enabled: boolean }
   | { type: "REPLACE_ALL"; settings: ChallengeSettings }
   | { type: "ADD_CHALLENGE"; challenge?: CommunityChallengeSetting }
   | { type: "REMOVE_CHALLENGE"; index: number }
@@ -16,6 +19,8 @@ export type SettingsAction =
 
 function reducer(state: ChallengeSettings, action: SettingsAction): ChallengeSettings {
   switch (action.type) {
+    case "SET_BOT_REPLIES":
+      return action.enabled ? addBotExclude(state) : removeBotExclude(state);
     case "REPLACE_ALL":
       return action.settings.map(normalizeLegacyPackagePath);
     case "ADD_CHALLENGE":
@@ -69,8 +74,8 @@ function reducer(state: ChallengeSettings, action: SettingsAction): ChallengeSet
 // exclude[].challenges holds positions in the challenges array, so after a move or removal each
 // reference must follow the challenge it named. `newIndexOf` maps an old position to its new one,
 // or to undefined for a removed challenge; indices that were already out of range stay as they are.
-// A removed prerequisite invalidates the whole group. Keeping its other conditions would
-// silently make an alternative, wider bypass.
+// The SDK checks all listed challenge results together, independently of author conditions.
+// A removed prerequisite invalidates that alternative, leaving any other conditions intact.
 function remapChallengeRefs(
   settings: ChallengeSettings,
   oldLength: number,
@@ -90,6 +95,8 @@ function remapChallengeRefs(
         exclude.push({ ...e, challenges: mapped });
         continue;
       }
+      const { challenges: _removed, ...other } = e;
+      if (Object.values(other).some((value) => value !== undefined)) exclude.push(other);
     }
     const next: CommunityChallengeSetting = { ...c };
     if (exclude.length > 0) next.exclude = exclude as CommunityChallengeSetting["exclude"];

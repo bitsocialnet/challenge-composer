@@ -69,9 +69,8 @@ async function extractMetadata(
 }
 
 function externalNameFor(pkg: string): string {
-  // `@bitsocial/voucher-challenge` → `voucher`. The name is a UI label only:
-  // pkc-js doesn't resolve external packages by name, so the emitted config
-  // uses `path: "<pkg>"` regardless.
+  // `@bitsocial/voucher-challenge` → `voucher`. Settings use the full package
+  // name registered by bitsocial-cli. The shorter name is a UI label.
   return pkg.replace(/^@[^/]+\//, "").replace(/-challenge$/, "");
 }
 

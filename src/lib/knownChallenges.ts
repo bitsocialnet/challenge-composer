@@ -4,6 +4,7 @@ import {
   type ChallengeMetadata,
   type OptionInput
 } from "virtual:challenge-metadata";
+import type { CommunityChallengeSetting } from "../types/challenges.ts";
 
 export { BUILTIN_CHALLENGES, EXTERNAL_CHALLENGES };
 export type { ChallengeMetadata, OptionInput };
@@ -23,8 +24,7 @@ export const CHALLENGE_PACKAGE_MAP: Readonly<Record<string, string>> = Object.fr
   )
 );
 
-// Path → metadata lookup, so OptionsEditor can resolve hints when the user
-// selects an external challenge (which sets `path`, not `name`).
+// Also used for drafts that stored a package ID in the path field.
 const EXTERNAL_BY_PACKAGE: ReadonlyMap<string, ChallengeMetadata> = new Map(
   EXTERNAL_CHALLENGES.filter((c) => c.packageName).map((c) => [c.packageName!, c])
 );
@@ -43,13 +43,18 @@ export interface ChallengeIdentifier {
   path?: string;
 }
 
+export function normalizeLegacyPackagePath(setting: CommunityChallengeSetting): CommunityChallengeSetting {
+  if (!setting?.path || !EXTERNAL_BY_PACKAGE.has(setting.path)) return setting;
+  const { path, ...rest } = setting;
+  return { ...rest, name: path };
+}
+
 export function findChallengeMetadata(challenge: ChallengeIdentifier): ChallengeMetadata | undefined {
   if (challenge.path) {
-    const byPath = EXTERNAL_BY_PACKAGE.get(challenge.path);
-    if (byPath) return byPath;
+    return EXTERNAL_BY_PACKAGE.get(challenge.path);
   }
   if (challenge.name) {
-    return BUILTIN_BY_NAME.get(challenge.name);
+    return BUILTIN_BY_NAME.get(challenge.name) ?? EXTERNAL_BY_PACKAGE.get(challenge.name);
   }
   return undefined;
 }

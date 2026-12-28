@@ -7,7 +7,7 @@ const COMPLEX: ChallengeSettings = [
     name: "captcha-canvas-v3",
     description: "nontrivial description with unicode ✓ 日本語",
     options: { characters: "6", width: "280" },
-    exclude: [{ role: ["moderator", "owner"] }, { rateLimit: 5, rateLimitChallengeSuccess: false }]
+    exclude: [{ roles: ["moderator", "owner"] }, { rateLimit: 5, rateLimitChallengeSuccess: false }]
   },
   { name: "text-math" }
 ];
@@ -40,9 +40,9 @@ describe("share encode/decode", () => {
       [null],
       [{ name: "x", exclude: [null] }],
       [{ name: "x", exclude: {} }],
-      [{ name: "x", exclude: [{ role: "moderator" }] }],
-      [{ name: "x", exclude: [{ role: [{}] }] }],
-      [{ name: "x", exclude: [{ role: [1] }] }]
+      [{ name: "x", exclude: [{ roles: "moderator" }] }],
+      [{ name: "x", exclude: [{ roles: [{}] }] }],
+      [{ name: "x", exclude: [{ roles: [1] }] }]
     ];
     for (const payload of malformed) {
       expect(decodeShareHash(encodeShareHash(payload as unknown as ChallengeSettings))).toBeUndefined();

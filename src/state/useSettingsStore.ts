@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, useRef, type
 import { createElement } from "react";
 import type { ChallengeSettings, ChallengeExclude, CommunityChallengeSetting } from "../types/challenges.ts";
 import { clearShareHash, hydrateInitialState, saveDraft } from "./persistence.ts";
+import { normalizeLegacyPackagePath } from "../lib/knownChallenges.ts";
 
 export type SettingsAction =
   | { type: "REPLACE_ALL"; settings: ChallengeSettings }
@@ -16,7 +17,7 @@ export type SettingsAction =
 function reducer(state: ChallengeSettings, action: SettingsAction): ChallengeSettings {
   switch (action.type) {
     case "REPLACE_ALL":
-      return [...action.settings];
+      return action.settings.map(normalizeLegacyPackagePath);
     case "ADD_CHALLENGE":
       return [...state, action.challenge ?? { name: "text-math" }];
     case "REMOVE_CHALLENGE": {
@@ -68,10 +69,8 @@ function reducer(state: ChallengeSettings, action: SettingsAction): ChallengeSet
 // exclude[].challenges holds positions in the challenges array, so after a move or removal each
 // reference must follow the challenge it named. `newIndexOf` maps an old position to its new one,
 // or to undefined for a removed challenge; indices that were already out of range stay as they are.
-// "Passed every one of these challenges" can never be met once one of them is gone, so that
-// condition is dropped rather than narrowed to the rest (which would widen the bypass), and a group
-// left with no fields at all is dropped too (pkc-js checks `challenges` on its own, so this keeps
-// what the config does).
+// A removed prerequisite invalidates the whole group. Keeping its other conditions would
+// silently make an alternative, wider bypass.
 function remapChallengeRefs(
   settings: ChallengeSettings,
   oldLength: number,
@@ -91,10 +90,6 @@ function remapChallengeRefs(
         exclude.push({ ...e, challenges: mapped });
         continue;
       }
-      const rest: ChallengeExclude = { ...e };
-      delete rest.challenges;
-      // Cleared conditions stay in the group as undefined keys (see UPDATE_EXCLUDE).
-      if (Object.values(rest).some((v) => v !== undefined)) exclude.push(rest);
     }
     const next: CommunityChallengeSetting = { ...c };
     if (exclude.length > 0) next.exclude = exclude as CommunityChallengeSetting["exclude"];
@@ -116,8 +111,9 @@ function cleanChallenge(c: CommunityChallengeSetting): CommunityChallengeSetting
 
 function cleanExclude(e: ChallengeExclude): ChallengeExclude {
   const next: ChallengeExclude = { ...e };
-  if (next.role && next.role.length === 0) delete next.role;
-  if (next.address && next.address.length === 0) delete next.address;
+  if (next.roles && next.roles.length === 0) delete next.roles;
+  if (next.publicKeys && next.publicKeys.length === 0) delete next.publicKeys;
+  if (next.names && next.names.length === 0) delete next.names;
   if (next.challenges && next.challenges.length === 0) delete next.challenges;
   if (next.publicationType && Object.keys(next.publicationType).length === 0) delete next.publicationType;
   if (next.community) {
@@ -171,7 +167,7 @@ interface SettingsProviderProps {
 
 export function SettingsProvider({ children, initialState }: SettingsProviderProps) {
   const [{ settings: state, structureVersion }, dispatch] = useReducer(storeReducer, undefined, () => ({
-    settings: initialState ?? hydrateInitialState(),
+    settings: (initialState ?? hydrateInitialState()).map(normalizeLegacyPackagePath),
     structureVersion: 0
   }));
 

@@ -4,12 +4,16 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { App } from "../App.tsx";
 import { SettingsProvider } from "../state/useSettingsStore.ts";
+import { STORAGE_KEY } from "../state/persistence.ts";
+import { encodeShareHash } from "../lib/share.ts";
+import { parseJsonc } from "../lib/jsonc.ts";
+
 import type { ChallengeSettings } from "../types/challenges.ts";
 
-function renderApp(initialState: ChallengeSettings = []) {
+function renderApp(initialState: ChallengeSettings | "hydrate" = []) {
   return render(
     <StrictMode>
-      <SettingsProvider initialState={initialState}>
+      <SettingsProvider initialState={initialState === "hydrate" ? undefined : initialState}>
         <App />
       </SettingsProvider>
     </StrictMode>
@@ -90,6 +94,89 @@ describe("editor", () => {
     expect(screen.queryByText(/path or name of challenge has to be defined/i)).not.toBeInTheDocument();
   });
 
+  it.each(["name", "path"])("opens a known npm challenge from the %s field", async (field) => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ [field]: pkg }]) } });
+
+    const source = screen.getByLabelText(/^challenge$/i);
+    expect(source).toHaveValue(`ext:${pkg}`);
+    expect(screen.getByRole("option", { name: /wordfilters/i })).toBeInTheDocument();
+    expect(JSON.parse(preview.value)).toEqual([{ [field]: pkg }]);
+
+    await user.selectOptions(source, "builtin:text-math");
+    await user.selectOptions(source, `ext:${pkg}`);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ [field]: pkg }]) } });
+    expect(JSON.parse(preview.value)).toEqual([{ [field]: pkg }]);
+  });
+
+  it.each(["", '"name":"old-label", /* inline note */ '])("preserves JSONC when copying a legacy package with %s", async (label) => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const input = `[\n  // spam filter\n  {${label}"path":"${pkg}"},\n]\n`;
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: input } });
+    expect(preview).toHaveValue(input);
+
+    await user.click(screen.getByRole("button", { name: "Copy", exact: true }));
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain("// spam filter");
+    expect(copied).toContain("},\n]");
+    expect(parseJsonc(copied)).toEqual({ value: [{ name: pkg }], errors: [] });
+    if (label) expect(copied).toContain("/* inline note */");
+    else expect(copied).toBe(input.replace('"path"', '"name"'));
+    expect(preview).toHaveValue(input);
+  });
+
+  it.each(["saved draft", "share link"])("migrates legacy package paths from a %s", (source) => {
+    const wordfilter = "@bitsocial/wordfilter-challenge";
+    const settings = [{ path: wordfilter, options: { "wordfilter/v1/rules": "[]" } }, { path: "./custom.js" }];
+    if (source === "saved draft") localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    else window.location.hash = encodeShareHash(settings);
+
+    renderApp("hydrate");
+
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    expect(JSON.parse(preview.value)).toEqual([
+      { name: wordfilter, options: settings[0]!.options },
+      { path: "./custom.js" }
+    ]);
+  });
+
+  it("keeps the registered package when switching source tabs", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const pkg = "@bitsocial/wordfilter-challenge";
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ name: pkg }]) } });
+
+    await user.click(screen.getByRole("tab", { name: "Custom path" }));
+    const filePath = screen.getByLabelText("Challenge file path");
+    expect(filePath).toHaveValue(pkg);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+
+    await user.click(screen.getByRole("tab", { name: "Known" }));
+    expect(screen.getByLabelText(/^challenge$/i)).toHaveValue(`ext:${pkg}`);
+    expect(JSON.parse(preview.value)).toEqual([{ name: pkg }]);
+
+    await user.click(screen.getByRole("tab", { name: "Custom path" }));
+    fireEvent.change(screen.getByLabelText("Challenge file path"), { target: { value: "./custom.js" } });
+    expect(JSON.parse(preview.value)).toEqual([{ path: "./custom.js" }]);
+  });
+
+  it.each(["my-filter", "@bitsocial/wordfilter-challenge"])("preserves the label %s on a custom file", (name) => {
+    renderApp();
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    fireEvent.change(preview, { target: { value: JSON.stringify([{ name, path: "./old.js" }]) } });
+
+    fireEvent.change(screen.getByLabelText("Challenge file path"), { target: { value: "./new.js" } });
+    expect(JSON.parse(preview.value)).toEqual([{ name, path: "./new.js" }]);
+  });
+
   it("collapses and expands a challenge row", async () => {
     const user = userEvent.setup();
     renderApp();
@@ -139,7 +226,7 @@ describe("editor", () => {
       { name: "beta" },
       {
         name: "gamma",
-        exclude: [{ challenges: [0] }, { role: ["moderator"], challenges: [0] }, { challenges: [0, 1] }]
+        exclude: [{ challenges: [0] }, { roles: ["moderator"], challenges: [0] }, { challenges: [0, 1] }, { challenges: [1] }]
       }
     ]);
     const previewEditor = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
@@ -150,15 +237,17 @@ describe("editor", () => {
     expect(preview().map((c) => c.name)).toEqual(["beta", "alpha", "gamma"]);
     expect(preview()[2]?.exclude).toEqual([
       { challenges: [1] },
-      { role: ["moderator"], challenges: [1] },
-      { challenges: [1, 0] }
+      { roles: ["moderator"], challenges: [1] },
+      { challenges: [1, 0] },
+      { challenges: [0] }
     ]);
 
     // alpha is removed: "passed alpha" can never be met, so the condition goes rather than
     // pointing at whichever challenge takes alpha's place.
     await user.click(screen.getAllByRole("button", { name: /^remove$/i })[1]!);
     expect(preview().map((c) => c.name)).toEqual(["beta", "gamma"]);
-    expect(preview()[1]?.exclude).toEqual([{ role: ["moderator"] }]);
+    // Keeping just the moderator condition would let an author bypass without passing alpha.
+    expect(preview()[1]?.exclude).toEqual([{ challenges: [0] }]);
   });
 
   it("re-derives each row's source tab after the rows are reordered", async () => {
@@ -246,8 +335,8 @@ describe("editor", () => {
     };
 
     // Both conditions are seeded with an empty list, which the store drops.
-    await addCondition(2, /author address is/i);
-    expect(within(group(2)).getByLabelText(/author addresses/i)).toBeInTheDocument();
+    await addCondition(2, /author public key is/i);
+    expect(within(group(2)).getByLabelText(/author public keys/i)).toBeInTheDocument();
     await addCondition(2, /passed challenge/i);
     expect(within(group(2)).getByLabelText(/passed challenges/i)).toBeInTheDocument();
 
@@ -265,14 +354,14 @@ describe("editor", () => {
     expect(within(group(2)).getByLabelText(/posts threshold/i)).toBe(addedPosts);
 
     // The x button still removes the row, and the condition can be added again.
-    await user.click(within(group(2)).getByRole("button", { name: /remove condition author address is/i }));
-    expect(within(group(2)).queryByLabelText(/author addresses/i)).not.toBeInTheDocument();
-    await addCondition(2, /author address is/i);
-    expect(within(group(2)).getByLabelText(/author addresses/i)).toBeInTheDocument();
+    await user.click(within(group(2)).getByRole("button", { name: /remove condition author public key is/i }));
+    expect(within(group(2)).queryByLabelText(/author public keys/i)).not.toBeInTheDocument();
+    await addCondition(2, /author public key is/i);
+    expect(within(group(2)).getByLabelText(/author public keys/i)).toBeInTheDocument();
 
     // Removing another group leaves this group's empty conditions on screen.
     await user.click(within(group(1)).getByRole("button", { name: /remove group/i }));
-    expect(within(group(1)).getByLabelText(/author addresses/i)).toBeInTheDocument();
+    expect(within(group(1)).getByLabelText(/author public keys/i)).toBeInTheDocument();
     expect(within(group(1)).getByLabelText(/passed challenges/i)).toBeInTheDocument();
   });
 

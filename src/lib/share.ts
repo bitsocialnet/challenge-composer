@@ -10,7 +10,7 @@ const ChallengeSettingsArraySchema = CommunityChallengeSettingSchema.array();
 // pkc-js schema yet (a challenge without name or path, a community rule without addresses), so a
 // failed parse alone is not a reason to drop them. A type mismatch (`[null]`, `exclude: {}`) is:
 // the editor cannot render it and would blank the page on every load. Role entries are a union
-// (known role name or any string), so a wrong-typed role (`role: [{}]`) reports `invalid_union`.
+// (known role name or any string), so a wrong-typed role (`roles: [{}]`) reports `invalid_union`.
 export function toEditableSettings(value: unknown): ChallengeSettings | undefined {
   const result = ChallengeSettingsArraySchema.safeParse(value);
   if (!result.success && result.error.issues.some((issue) => issue.code === "invalid_type" || issue.code === "invalid_union")) {

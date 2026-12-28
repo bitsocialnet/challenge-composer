@@ -49,7 +49,11 @@ export function ExcludeGroup({ index, total, exclude, state, challengeIndex, onP
     [exclude, onPatch, pinned]
   );
 
-  const isEmpty = !CONDITION_REGISTRY.some((entry) => entry.isPresent(exclude));
+  // A counting preference keeps its input visible, but has no effect until
+  // a numeric rate is set. A zero limit is still an explicit value.
+  const isEmpty = !activeEntries.some((entry) =>
+    entry.type === "rateLimit" ? typeof exclude.rateLimit === "number" : entry.isPresent(exclude)
+  );
 
   return (
     <div className={styles.group} aria-label={`Bypass group ${index + 1}`}>

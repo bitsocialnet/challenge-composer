@@ -3,7 +3,6 @@ import { createElement } from "react";
 import type { ChallengeSettings, ChallengeExclude, CommunityChallengeSetting } from "../types/challenges.ts";
 import { clearShareHash, hydrateInitialState, saveDraft } from "./persistence.ts";
 import { normalizeLegacyPackagePath } from "../lib/knownChallenges.ts";
-
 import { addBotExclude, removeBotExclude } from "../lib/bot-exclude.ts";
 
 export type SettingsAction =

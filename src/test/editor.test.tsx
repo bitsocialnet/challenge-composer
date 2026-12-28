@@ -426,7 +426,9 @@ describe("editor", () => {
     // Retyping the limit keeps the choice instead of falling back to the default (successful).
     const limit = screen.getByLabelText(/rate limit per hour/i);
     await user.clear(limit);
+    expect(screen.getByText(/empty group/i)).toBeInTheDocument();
     await user.type(limit, "3");
+    expect(screen.queryByText(/empty group/i)).not.toBeInTheDocument();
     expect(group()).toEqual({ rateLimit: 3, rateLimitChallengeSuccess: false });
     expect((screen.getByLabelText(/rate limit counts/i) as HTMLSelectElement).value).toBe("failed");
   });
@@ -434,6 +436,7 @@ describe("editor", () => {
   it("shows the rate limit row when only its counting flag is set", () => {
     renderApp([{ name: "fail", exclude: [{ rateLimitChallengeSuccess: false }] }]);
     expect(screen.getByLabelText(/rate limit per hour/i)).toHaveValue(null);
+    expect(screen.getByText(/empty group/i)).toBeInTheDocument();
     expect((screen.getByLabelText(/rate limit counts/i) as HTMLSelectElement).value).toBe("failed");
   });
 });

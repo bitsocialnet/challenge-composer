@@ -27,6 +27,26 @@ describe("editor", () => {
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   });
 
+  it("adds and removes @bitsocialbot reply exemptions from the current settings", async () => {
+    const user = userEvent.setup();
+    renderApp([{ name: "text-math" }]);
+    const presets = screen.getByRole("combobox", { name: /load preset/i });
+    const preview = screen.getByRole("textbox", { name: /json settings/i }) as HTMLTextAreaElement;
+    const add = screen.getByRole("option", { name: "Add @bitsocialbot" });
+    const remove = screen.getByRole("option", { name: "Remove @bitsocialbot" });
+    expect(remove).toBeDisabled();
+    await user.selectOptions(presets, add);
+    expect(JSON.parse(preview.value)[0].exclude).toEqual([{ names: ["bitsocialbot.bso"], publicationType: { reply: true } }]);
+    expect(add).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /add challenge/i }));
+    expect(add).toBeEnabled();
+    await user.selectOptions(presets, add);
+    expect(JSON.parse(preview.value).map((c: { exclude: unknown[] }) => c.exclude.length)).toEqual([1, 1]);
+    await user.selectOptions(presets, remove);
+    expect(JSON.parse(preview.value)).toEqual([{ name: "text-math" }, { name: "text-math" }]);
+    expect(remove).toBeDisabled();
+  });
+
   it("adds a challenge and shows it in the JSON preview", async () => {
     const user = userEvent.setup();
     renderApp();

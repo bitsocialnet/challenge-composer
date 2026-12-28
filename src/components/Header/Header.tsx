@@ -2,6 +2,7 @@ import { useRef } from "react";
 import styles from "./Header.module.css";
 import { PRESETS, findPreset } from "../../presets/index.ts";
 import { parseJsonc, stringifyJson } from "../../lib/jsonc.ts";
+import { addBotExclude, challengesMissingBotExclude, removeBotExclude } from "../../lib/bot-exclude.ts";
 import { useSettings } from "../../state/useSettingsStore.ts";
 import { CommunityChallengeSettingSchema } from "../../pkc-schema.ts";
 
@@ -15,12 +16,18 @@ interface HeaderProps {
 
 export function Header({ onImport, onShare, onExportCli }: HeaderProps) {
   const { state, dispatch } = useSettings();
+  const missingBot = challengesMissingBotExclude(state);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handlePreset = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const id = event.target.value;
     event.target.value = "";
     if (!id) return;
+    if (id === "add-bot" || id === "remove-bot") {
+      const settings = id === "add-bot" ? addBotExclude(state) : removeBotExclude(state);
+      dispatch({ type: "REPLACE_ALL", settings });
+      return;
+    }
     const preset = findPreset(id);
     if (!preset) return;
     const { value, errors } = parseJsonc(preset.jsonc);
@@ -80,11 +87,17 @@ export function Header({ onImport, onShare, onExportCli }: HeaderProps) {
           <option value="" disabled>
             Load preset…
           </option>
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
+          <optgroup label="Replace settings">
+            {PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={`Allow bot replies · ${state.length - missingBot} of ${state.length} challenges`}>
+            <option value="add-bot" disabled={missingBot === 0}>Add @bitsocialbot</option>
+            <option value="remove-bot" disabled={missingBot === state.length}>Remove @bitsocialbot</option>
+          </optgroup>
         </select>
         <button type="button" onClick={onImport}>
           Paste JSONC

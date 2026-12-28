@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.6](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.5...v0.1.6) (2026-12-28)
+
+### Features
+
+* **presets:** add and remove verified bot reply exemptions ([b1137aa](https://github.com/bitsocialnet/challenge-composer/commit/b1137aa39f9957284fc4b007efb28f28eddc7335))
+
+### Bug Fixes
+
+* **build:** support worktrees and ship the verified challenge versions ([02e88b6](https://github.com/bitsocialnet/challenge-composer/commit/02e88b6b47a9b907d71dfd7d45f675e45fd74a57))
+* **editor:** preserve independent bypasses and unfinished conditions ([c85d9b5](https://github.com/bitsocialnet/challenge-composer/commit/c85d9b53b5e5491ba527eebc88b335e8302cd549))
+* **editor:** re-derive row editor state after rows move or are replaced [skip github-alerts] ([8f6398a](https://github.com/bitsocialnet/challenge-composer/commit/8f6398a2c0070a50a5532ffd36a2fbae844b3fdc))
+* **editor:** warn until the rate limit has a numeric value ([ffda5b7](https://github.com/bitsocialnet/challenge-composer/commit/ffda5b7093ddac44a18a8d794c8ad06fa397931d))
+* **exclude-rules:** keep added conditions visible while their value is empty [skip github-alerts] ([b973368](https://github.com/bitsocialnet/challenge-composer/commit/b9733689e9f779ac75587f0aeecb26b62271425e))
+* **exclude-rules:** let the rate limit count failed challenges [skip github-alerts] ([2f7e750](https://github.com/bitsocialnet/challenge-composer/commit/2f7e7505c26e127f581a2c46a75668721675e4ca))
+* **json-preview:** show schema errors for json that was not applied [skip github-alerts] ([50e1696](https://github.com/bitsocialnet/challenge-composer/commit/50e1696825935fdfcc80f3c4a066c2b84a35203b))
+* **persistence:** drop the share fragment after the first edit [skip github-alerts] ([1a5a48e](https://github.com/bitsocialnet/challenge-composer/commit/1a5a48e528e25e2fd9cb2be5ecf7d0c003524f2b))
+* **state:** remap passed-challenge references when challenges move [skip github-alerts] ([e0058c9](https://github.com/bitsocialnet/challenge-composer/commit/e0058c97f4b11681b85acffd13374fc128037930))
+
 ## [0.1.5](https://github.com/bitsocialnet/challenge-composer/compare/v0.1.4...v0.1.5) (2026-12-19)
 
 ### Bug Fixes
